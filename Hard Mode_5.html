@@ -460,14 +460,22 @@
         if ((reachedGoal || successAll) && finalAtGoal && hasAllWp) {
             totalScore += score;
             document.getElementById('total-score-disp').innerText = totalScore;
-            if(typeof window.syncScoreToFirebase === 'function') window.syncScoreToFirebase("ผ่านด่านแล้ว");
+            
+            // ⏱️ บันทึกสถานะและเวลาที่ใช้ส่งขึ้น Firebase ทันทีที่ผ่านด่าน!
+            if(typeof window.syncScoreToFirebase === 'function') {
+                window.syncScoreToFirebase("ผ่านด่านแล้ว");
+            }
+
             alert(`🎉 ยอดเยี่ยม! ผ่านภารกิจแล้วครับ`);
         } else if (stepsLeft <= 0) {
             document.getElementById('fail-username').innerText = document.getElementById('username').value;
             document.getElementById('fail-screen').style.display = 'flex';
             totalScore = Math.max(0, totalScore - 100);
             document.getElementById('total-score-disp').innerText = totalScore;
-            if(typeof window.syncScoreToFirebase === 'function') window.syncScoreToFirebase("ก้าวหมด");
+            
+            if(typeof window.syncScoreToFirebase === 'function') {
+                window.syncScoreToFirebase("ก้าวหมด");
+            }
         } else {
             document.getElementById('msg').innerText = "⚠️ ยังไม่ถึงเป้าหมาย หรือติดอุปสรรค ลองวางแผนใหม่ครับ";
             queue = []; queueStatus = []; renderQueue();
