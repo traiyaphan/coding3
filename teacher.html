@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <title>🎛️ หน้าจอคุณครูออกแบบโจทย์ & จัดการการแข่งขัน (Teacher Dashboard V.2)</title>
+    <title>🎛️ หน้าจอคุณครูออกแบบโจทย์ & ควบคุมการแข่งขัน (Teacher Dashboard V.2)</title>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Sarabun', sans-serif; background: #f4f6f9; padding: 20px; margin: 0; display: flex; flex-direction: column; align-items: center; }
@@ -32,6 +32,7 @@
         .btn-green { background: #4caf50; color: white; }
         .btn-blue { background: #0288d1; color: white; }
         .btn-red { background: #e53935; color: white; }
+        .btn-orange { background: #fb8c00; color: white; }
         .btn:hover { opacity: 0.9; }
     </style>
 </head>
@@ -51,6 +52,7 @@
                 <button class="tool-btn" style="background:#e0e0e0;" onclick="setTool('empty', this)">🧹 ลบ</button>
             </div>
             <div class="grid" id="teacher-board"></div>
+            <button class="btn btn-orange" style="margin-top: 5px;" onclick="clearTeacherBoard()">🧹ล้างกระดานวาดโจทย์ใหม่</button>
         </div>
 
         <div class="control-panel">
@@ -132,8 +134,14 @@
     }
 
     function handleCellClick(x, y, cell) {
-        currentMap.start = (currentMap.start.x === x && currentMap.start.y === y) ? null : currentMap.start;
-        currentMap.goal = (currentMap.goal.x === x && currentMap.goal.y === y) ? null : currentMap.goal;
+        // ใช้เครื่องหมาย ?. ป้องกัน Error กรณีค่าเป็น null หลังล้างกระดาน
+        if (currentMap.start?.x === x && currentMap.start?.y === y) {
+            currentMap.start = null;
+        }
+        if (currentMap.goal?.x === x && currentMap.goal?.y === y) {
+            currentMap.goal = null;
+        }
+
         currentMap.durians = currentMap.durians.filter(d => !(d.x === x && d.y === y));
         currentMap.waypoints = currentMap.waypoints.filter(w => !(w.x === x && w.y === y));
 
@@ -141,6 +149,7 @@
         else if (activeTool === 'goal') currentMap.goal = { x, y };
         else if (activeTool === 'durian') currentMap.durians.push({ x, y });
         else if (activeTool === 'waypoint') currentMap.waypoints.push({ x, y });
+        
         updateBoardDisplay();
     }
 
@@ -151,9 +160,15 @@
             cell.innerHTML = '';
             if (currentMap.start && currentMap.start.x === x && currentMap.start.y === y) cell.innerHTML = '🤖';
             else if (currentMap.goal && currentMap.goal.x === x && currentMap.goal.y === y) cell.innerHTML = '⛪';
-            else if (currentMap.durians.some(d => d.x === x && d.y === y)) cell.innerHTML = '💥';
-            else if (currentMap.waypoints.some(w => w.x === x && w.y === y)) cell.innerHTML = '⭐';
+            else if (currentMap.durians && currentMap.durians.some(d => d.x === x && d.y === y)) cell.innerHTML = '💥';
+            else if (currentMap.waypoints && currentMap.waypoints.some(w => w.x === x && w.y === y)) cell.innerHTML = '⭐';
         });
+    }
+
+   // ปุ่มล้างกระดานวาดโจทย์แบบสมบูรณ์
+    window.clearTeacherBoard = function() {
+        currentMap = { start: null, goal: null, durians: [], waypoints: [] };
+        updateBoardDisplay();
     }
 
     window.publishMission = function() {
@@ -178,7 +193,6 @@
         });
     }
 
-    // ฟังก์ชันล้างข้อมูลนักเรียนทั้งหมดใน Database เพื่อเริ่มรอบใหม่
     window.resetAllStudents = function() {
         if (confirm("⚠️ คุณครูต้องการล้างรายชื่อและคะแนนของนักเรียนทั้งหมดเพื่อเริ่มรอบใหม่ใช่หรือไม่?")) {
             remove(ref(db, 'studentScores/')).then(() => {
