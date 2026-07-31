@@ -21,10 +21,12 @@
         @keyframes pulseEffect { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
         @keyframes heartPop { 0% { transform: translateY(0) scale(0.8); opacity: 0; } 25% { transform: translateY(-30px) scale(1.4); opacity: 1; } 100% { transform: translateY(-70px) scale(1); opacity: 0; } }
         
-        #login-screen, #waiting-screen, #guide-screen { background: white; padding: 40px; border-radius: 25px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); text-align: center; width: 400px; border: 5px solid #d32f2f; margin-top: 50px; }
+        #login-screen, #waiting-screen, #guide-screen, #success-screen { background: white; padding: 40px; border-radius: 25px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); text-align: center; width: 400px; border: 5px solid #d32f2f; margin-top: 50px; }
         #waiting-screen { border-color: #4caf50; display: none; }
         #guide-screen { display: none; border-color: #ff9800; text-align: left; width: 450px; }
-        
+        #success-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.8); z-index: 3000; justify-content: center; align-items: center; flex-direction: column; border: none; }
+        .success-card { background: white; padding: 40px; border-radius: 25px; text-align: center; width: 420px; border: 5px solid #4caf50; box-shadow: 0 15px 35px rgba(0,0,0,0.3); }
+
         .input-group { margin-bottom: 20px; text-align: left; }
         .input-group label { display: block; margin-bottom: 8px; font-weight: bold; color: #1b5e20; }
         .input-group input { width: 100%; padding: 12px 15px; border: 2px solid #ddd; border-radius: 12px; box-sizing: border-box; font-family: 'Sarabun'; }
@@ -48,7 +50,6 @@
         #player { font-size: 50px; position: absolute; z-index: 10; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); filter: drop-shadow(0 4px 4px rgba(0,0,0,0.2)); animation: floating 2s infinite ease-in-out; }
         @keyframes floating { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
         
-        .heart-pop { position: absolute; font-size: 45px; color: #f44336; pointer-events: none; z-index: 100; animation: heartPop 1.2s ease-in-out forwards; }
         .planner-card { width: 340px; background: #ffffff; border-radius: 25px; padding: 20px; border: 4px solid #b71c1c; }
         .command-list { background: #fafafa; border: 2px inset #eee; margin: 15px 0; padding: 12px; min-height: 200px; max-height: 200px; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 6px; border-radius: 12px; }
         .cmd-badge { background: #43a047; color: white; padding: 5px 10px; border-radius: 15px; font-size: 18px; font-weight: bold; }
@@ -72,6 +73,7 @@
         #fail-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(211, 47, 47, 0.9); z-index: 2000; justify-content: center; align-items: center; flex-direction: column; color: white; text-align: center; }
         .fail-card { background: white; padding: 30px; border-radius: 20px; color: #d32f2f; border: 5px solid #ffcdd2; }
         .btn-restart { background: #d32f2f; color: white; padding: 15px 40px; border: none; border-radius: 50px; font-size: 22px; cursor: pointer; font-weight: bold; margin-top: 20px; }
+        .btn-success-action { background: #4caf50; color: white; padding: 12px 20px; border-radius: 12px; font-size: 16px; width: 100%; margin-top: 10px; font-weight: bold; cursor: pointer; }
     </style>
 </head>
 <body>
@@ -142,6 +144,21 @@
     </div>
 </div>
 
+<!-- 4. หน้าจอสรุปผลความสำเร็จ (Success Modal) -->
+<div id="success-screen">
+    <div class="success-card">
+        <h2 style="color: #2e7d32; margin-top: 0;">🎉 ยินดีด้วยครับ!</h2>
+        <p style="font-size: 18px; color: #555;">ผ่านภารกิจสำเร็จแล้ว!</p>
+        <div style="background: #f1f8e9; padding: 15px; border-radius: 12px; margin: 15px 0; text-align: left; border: 2px solid #a5d6a7;">
+            <p style="margin: 5px 0;"><b>👤 ชื่อ:</b> <span id="success-name">-</span></p>
+            <p style="margin: 5px 0;"><b>🏆 คะแนนรวม:</b> <span id="success-score" style="color: #e65100; font-weight: bold;">0</span> คะแนน</p>
+            <p style="margin: 5px 0;"><b>⏱️ เวลาที่ใช้:</b> <span id="success-time" style="color: #0288d1; font-weight: bold;">-</span></p>
+        </div>
+        <button class="btn-success-action" onclick="window.location.href='main.html'">🏠 กลับหน้าแรก</button>
+        <button class="btn-success-action" onclick="restartNewGame()">🔄 เริ่มเกมใหม่ (ลงทะเบียนอีกครั้ง)</button>
+    </div>
+</div>
+
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
@@ -160,6 +177,9 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
+    // ประกาศตัวแปร Global ไว้เก็บเวลาเริ่มต้น
+    window.missionStartTime = 0;
+
     window.registerAndWaiting = function() {
         const name = document.getElementById('username').value;
         const uClass = document.getElementById('userclass').value;
@@ -171,11 +191,10 @@
         document.getElementById('login-screen').style.display = 'none';
         document.getElementById('waiting-screen').style.display = 'block';
 
-        // ส่งสถานะบอกครูว่าเข้ามาสแตนด์บายแล้ว
         const studentKey = `${uClass || "-"}_${uNo || "0"}_${name}`.replace(/[.#$\/\[\]]/g, "_");
         update(ref(db, 'studentScores/' + studentKey), {
             name: name, uClass: uClass || "-", no: uNo || "0",
-            score: 0, status: "รอรับโจทย์", timestamp: Date.now()
+            score: 0, timeSpent: 0, status: "รอรับโจทย์", timestamp: Date.now()
         });
     }
 
@@ -185,14 +204,23 @@
         const uNo = document.getElementById('userno').value || "0";
         if (!name) return;
 
+        let timeSpent = 0;
+        if (window.missionStartTime > 0) {
+            timeSpent = Date.now() - window.missionStartTime; 
+        }
+
         const studentKey = `${uClass}_${uNo}_${name}`.replace(/[.#$\/\[\]]/g, "_");
         update(ref(db, 'studentScores/' + studentKey), {
-            name: name, uClass: uClass, no: uNo,
-            score: totalScore, status: statusText, timestamp: Date.now()
+            name: name, 
+            uClass: uClass, 
+            no: uNo,
+            score: typeof totalScore !== 'undefined' ? totalScore : 0,
+            timeSpent: timeSpent, 
+            status: statusText, 
+            timestamp: Date.now()
         });
     }
 
-    // รับโจทย์สดๆ จากหน้าจอคุณครู
     onValue(ref(db, 'customMission/'), (snapshot) => {
         const mission = snapshot.val();
         if (mission && mission.status === "started") {
@@ -207,6 +235,9 @@
                 stepLimit: mission.stepLimit || 20
             };
             curLvl = 0;
+            
+            // ดึงเวลาจริงจากปุ่มเริ่มของครูมาเก็บไว้
+            window.missionStartTime = mission.startTime || Date.now();
 
             const name = document.getElementById('username').value;
             if(name) {
@@ -217,7 +248,7 @@
                 document.getElementById('waiting-screen').style.display = 'none';
                 document.getElementById('game-screen').style.display = 'flex';
                 initLevel();
-                syncScoreToFirebase("กำลังเล่น");
+                window.syncScoreToFirebase("กำลังเล่น");
             }
         }
     });
@@ -273,31 +304,11 @@
         score = 100; collectedWPs = 0;
         stepsLeft = level.stepLimit || 20;
 
-        if (!level.isCustom && curLvl > 0) {
-            let numObstacles = 10 + Math.floor(curLvl / 2);
-            let validMap = false;
-            let tempObstacles = [];
-            while (!validMap) {
-                tempObstacles = [];
-                while (tempObstacles.length < numObstacles) {
-                    let obs = { x: Math.floor(Math.random() * 6), y: Math.floor(Math.random() * 6) };
-                    let isReserved = (obs.x === playerPos.x && obs.y === playerPos.y) ||
-                                     (obs.x === level.goal.x && obs.y === level.goal.y) ||
-                                     (level.waypoints && level.waypoints.some(w => w.x === obs.x && w.y === obs.y));
-                    if (!isReserved && !tempObstacles.some(o => o.x === obs.x && o.y === obs.y)) {
-                        tempObstacles.push(obs);
-                    }
-                }
-                if (canNavigate(playerPos, level.goal, tempObstacles, level.waypoints)) validMap = true;
-            }
-            level.durians = tempObstacles;
-        }
-
         document.getElementById('steps-left').innerText = stepsLeft;
         document.getElementById('command-queue').innerHTML = '';
         document.getElementById('score').innerText = '100';
         document.getElementById('curLvlDisp').innerText = curLvl + 1;
-        document.getElementById('run-btn').style.display = curLvl < 1 ? 'block' : 'block';
+        document.getElementById('run-btn').style.display = 'block';
         document.getElementById('mode-badge').innerText = level.isCustom ? 'โจทย์พิเศษจากคุณครู' : 'โหมดวางแผน';
         document.getElementById('msg').innerText = `📍 ด่าน ${curLvl + 1}: ${level.title}`;
         
@@ -424,11 +435,6 @@
         playerPos = next; 
         updatePlayer();
 
-        const isAtGoal = (playerPos.x === level.goal.x && playerPos.y === level.goal.y);
-        const hasAllWaypoints = level.waypoints ? (collectedWPs >= level.waypoints.length) : true;
-
-        if (isAtGoal && hasAllWaypoints) return "reached_goal_safely";
-        if (stepsLeft <= 0) return "exhausted";
         return true;
     }
 
@@ -438,35 +444,56 @@
         queueStatus = new Array(queue.length).fill(''); 
         renderQueue();
         
-        let successAll = true;
-        let reachedGoal = false;
+        const level = levels[curLvl];
 
         for (let i = 0; i < queue.length; i++) {
             let res = await movePlayer(queue[i]);
-            if (res === "reached_goal_safely") {
-                queueStatus[i] = 'success'; reachedGoal = true; renderQueue(); break;
-            } else if (res === true) {
-                queueStatus[i] = 'success'; renderQueue();
+            
+            const isAtGoal = (playerPos.x === level.goal.x && playerPos.y === level.goal.y);
+            const hasAllWaypoints = level.waypoints ? (collectedWPs >= level.waypoints.length) : true;
+
+            if (res === true) {
+                if (isAtGoal && hasAllWaypoints) {
+                    queueStatus[i] = 'success'; 
+                    renderQueue();
+                    break;
+                }
+                queueStatus[i] = 'success'; 
+                renderQueue();
             } else {
-                queueStatus[i] = 'error'; renderQueue(); successAll = false; break;
+                queueStatus[i] = 'error'; 
+                renderQueue(); 
+                break;
             }
             await new Promise(r => setTimeout(r, 450));
         }
 
-        const level = levels[curLvl];
         const finalAtGoal = (playerPos.x === level.goal.x && playerPos.y === level.goal.y);
         const hasAllWp = level.waypoints ? (collectedWPs >= level.waypoints.length) : true;
 
-        if ((reachedGoal || successAll) && finalAtGoal && hasAllWp) {
+        if (finalAtGoal && hasAllWp) {
             totalScore += score;
             document.getElementById('total-score-disp').innerText = totalScore;
             
-            // ⏱️ บันทึกสถานะและเวลาที่ใช้ส่งขึ้น Firebase ทันทีที่ผ่านด่าน!
             if(typeof window.syncScoreToFirebase === 'function') {
                 window.syncScoreToFirebase("ผ่านด่านแล้ว");
             }
 
-            alert(`🎉 ยอดเยี่ยม! ผ่านภารกิจแล้วครับ`);
+            setTimeout(() => {
+                document.getElementById('success-name').innerText = document.getElementById('username').value || "นักเรียน";
+                document.getElementById('success-score').innerText = totalScore;
+                
+                let timeStr = "0 นาที 0 วินาที";
+                if (typeof missionStartTime !== 'undefined' && missionStartTime > 0) {
+                    let secTotal = Math.floor((Date.now() - missionStartTime) / 1000);
+                    let m = Math.floor(secTotal / 60);
+                    let s = secTotal % 60;
+                    timeStr = `${m} นาที ${s} วินาที`;
+                }
+                document.getElementById('success-time').innerText = timeStr;
+                document.getElementById('success-screen').style.display = 'flex';
+            }, 300);
+
         } else if (stepsLeft <= 0) {
             document.getElementById('fail-username').innerText = document.getElementById('username').value;
             document.getElementById('fail-screen').style.display = 'flex';
@@ -486,6 +513,21 @@
     window.skipToNextLevel = function() {
         document.getElementById('fail-screen').style.display = 'none';
         initLevel();
+    }
+
+    window.goToMainScreen = function() {
+        window.location.href = "main.html";
+    }
+
+    window.restartNewGame = function() {
+        document.getElementById('success-screen').style.display = 'none';
+        document.getElementById('game-screen').style.display = 'none';
+        document.getElementById('waiting-screen').style.display = 'none';
+        document.getElementById('login-screen').style.display = 'block';
+        document.getElementById('username').value = '';
+        document.getElementById('userclass').value = '';
+        document.getElementById('userno').value = '';
+        totalScore = 0;
     }
 </script>
 
