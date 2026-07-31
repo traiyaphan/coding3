@@ -2,53 +2,61 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-    // 🔑 [ใส่ Firebase Config ชุดเดียวกันตรงนี้]
     const firebaseConfig = {
         apiKey: "AIzaSyDpyepI5f8q6bYcpGEUUKdqOSLcaaRJy4c",
-  	authDomain: "codingv2-1ce7c.firebaseapp.com",
-  	projectId: "codingv2-1ce7c",
-	databaseURL: "https://codingv2-1ce7c-default-rtdb.asia-southeast1.firebasedatabase.app/",
- 	 storageBucket: "codingv2-1ce7c.firebasestorage.app",
-  	messagingSenderId: "92728010218",
- 	 appId: "1:92728010218:web:3f5b2a8555c0632c01fe93",
- 	 measurementId: "G-30B35L6M7F"
+        authDomain: "codingv2-1ce7c.firebaseapp.com",
+        projectId: "codingv2-1ce7c",
+        databaseURL: "https://codingv2-1ce7c-default-rtdb.asia-southeast1.firebasedatabase.app/",
+        storageBucket: "codingv2-1ce7c.firebasestorage.app",
+        messagingSenderId: "92728010218",
+        appId: "1:92728010218:web:3f5b2a8555c0632c01fe93",
+        measurementId: "G-30B35L6M7F"
     };
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
-    // ฟังก์ชันซิงค์คะแนนเด็กส่งไปที่เครื่องครู
+    // 1. ฟังก์ชันส่งคะแนนเด็กไปที่เครื่องครู
     window.syncScoreToFirebase = function(statusText = "กำลังเล่น") {
-        const name = document.getElementById('username').value;
-        const uClass = document.getElementById('userclass').value || "-";
-        const uNo = document.getElementById('userno').value || "0";
+        const name = document.getElementById('username')?.value;
+        const uClass = document.getElementById('userclass')?.value || "-";
+        const uNo = document.getElementById('userno')?.value || "0";
         if (!name) return;
 
         const studentKey = `${uClass}_${uNo}_${name}`.replace(/[.#$\/\[\]]/g, "_");
         update(ref(db, 'studentScores/' + studentKey), {
             name: name, uClass: uClass, no: uNo,
-            score: totalScore, status: statusText, timestamp: Date.now()
+            score: typeof totalScore !== 'undefined' ? totalScore : 0,
+            status: statusText, timestamp: Date.now()
         });
     }
 
-    // รับโจทย์สดๆ จากหน้าจอคุณครู
+    // 2. ฟังข้อมูลโจทย์จากหน้าจอคุณครูแบบเรียลไทม์
     onValue(ref(db, 'customMission/'), (snapshot) => {
         const mission = snapshot.val();
         if (mission && mission.status === "started") {
-            // แทนที่ข้อมูลด่านปัจจุบันด้วยโจทย์ที่ครูกำหนด
-            levels[0] = {
-                title: mission.title,
-                diff: "โจทย์คุณครู",
-                start: mission.start,
-                goal: mission.goal,
-                durians: mission.durians || [],
-                waypoints: mission.waypoints || [],
-                stepLimit: mission.stepLimit
-            };
-            curLvl = 0;
-            if(document.getElementById('game-screen').style.display === 'flex') {
-                initLevel();
-                alert("🔔 คุณครูส่งโจทย์แผนที่ใหม่มาแล้ว เริ่มลุยเลย!");
+            // สร้างหรือแทนที่ข้อมูลด่านที่ 1 ด้วยโจทย์ของครู
+            if (typeof levels !== 'undefined') {
+                levels[0] = {
+                    title: mission.title || "โจทย์พิเศษจากคุณครู",
+                    diff: "โจทย์คุณครู",
+                    isCustom: true,
+                    start: mission.start,
+                    goal: mission.goal,
+                    durians: mission.durians || [],
+                    waypoints: mission.waypoints || [],
+                    stepLimit: mission.stepLimit || 20
+                };
+                curLvl = 0;
+
+                // ตรวจสอบว่าเด็กอยู่ในหน้าจอเล่นเกมแล้วหรือยัง ถ้าใช่ให้รีเซ็ตและวาดกระดานใหม่ทันที
+                const gameScreen = document.getElementById('game-screen');
+                if (gameScreen && gameScreen.style.display === 'flex') {
+                    if (typeof initLevel === 'function') {
+                        initLevel();
+                    }
+                    alert("🔔 คุณครูส่งโจทย์แผนที่ใหม่มาแล้ว เริ่มลุยเลย!");
+                }
             }
         }
     });
